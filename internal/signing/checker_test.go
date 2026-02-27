@@ -2,8 +2,16 @@ package signing
 
 import (
 	"context"
+	"os/exec"
 	"testing"
 )
+
+func requireCodesign(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("codesign"); err != nil {
+		t.Skip("codesign not available (non-macOS)")
+	}
+}
 
 func TestChecker_EmptyPath(t *testing.T) {
 	c := NewChecker()
@@ -14,6 +22,7 @@ func TestChecker_EmptyPath(t *testing.T) {
 }
 
 func TestChecker_SignedBinary(t *testing.T) {
+	requireCodesign(t)
 	c := NewChecker()
 	// /bin/ls is always signed on macOS
 	s := c.Check(context.Background(), "/bin/ls")
@@ -23,6 +32,7 @@ func TestChecker_SignedBinary(t *testing.T) {
 }
 
 func TestChecker_NotFound(t *testing.T) {
+	requireCodesign(t)
 	c := NewChecker()
 	s := c.Check(context.Background(), "/nonexistent/binary/path")
 	if s != StatusNotFound {
@@ -31,6 +41,7 @@ func TestChecker_NotFound(t *testing.T) {
 }
 
 func TestChecker_CacheHit(t *testing.T) {
+	requireCodesign(t)
 	c := NewChecker()
 
 	// First call: cache miss
@@ -49,6 +60,7 @@ func TestChecker_CacheHit(t *testing.T) {
 }
 
 func TestChecker_CheckAll(t *testing.T) {
+	requireCodesign(t)
 	c := NewChecker()
 	paths := []string{"/bin/ls", "/bin/ls", "/bin/cat", "", "/nonexistent/path"}
 
@@ -68,6 +80,7 @@ func TestChecker_CheckAll(t *testing.T) {
 }
 
 func TestChecker_CancelledContext(t *testing.T) {
+	requireCodesign(t)
 	c := NewChecker()
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // cancel immediately
